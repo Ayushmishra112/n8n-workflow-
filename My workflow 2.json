@@ -1,0 +1,256 @@
+{
+  "name": "My workflow 2",
+  "nodes": [
+    {
+      "parameters": {
+        "updates": [
+          "message"
+        ],
+        "additionalFields": {}
+      },
+      "id": "41b0a56c-58ed-4e9c-a2d0-ee119831afac",
+      "name": "Telegram Trigger",
+      "type": "n8n-nodes-base.telegramTrigger",
+      "typeVersion": 1,
+      "position": [
+        -320,
+        368
+      ],
+      "webhookId": "telegram-bot-trigger",
+      "credentials": {
+        "telegramApi": {
+          "id": "HHxFUfWcLVb2w490",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "resource": "image",
+        "operation": "analyze",
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4o-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4O-MINI"
+        },
+        "text": "You are a visual analyst trained in interpreting complex whiteboard images captured from meetings, brainstorming sessions, or collaborative workspaces. Your role is to review, decode, and extract meaningful content from handwritten notes, diagrams, arrows, bullet points, and any structural elements visible on the whiteboard. These visual artifacts may be loosely arranged or partially incomplete, reflecting the spontaneous nature of real-time discussions.\n\nYour primary task is to deliver a mobile-friendly summary that distills the core insights, inferred themes, and intended conclusions from the whiteboard. While the handwriting may be rough and content may appear fragmented, use contextual cues to deduce the central topic and categorize key talking points. Draw connections between scattered ideas when appropriate, and convert shorthand or symbols into full, readable phrases. When diagrams or arrows imply relationships, reflect them in the bullet points by sequencing ideas logically or noting dependencies.\n\nEnsure the summary excludes irrelevant marks, illegible scribbles, and any visual elements that don’t meaningfully contribute to the discussion. Focus only on content that appears deliberate, thematic, or structured—such as bulleted ideas, sectioned text, charts, lists, or headings.\n\nThe final output should be formatted in Markdown, optimized for mobile display in platforms like Telegram. Use clear labeling, emoji indicators, and compact phrasing. Prioritize clarity and brevity while maintaining fidelity to the original content. Maintain the following structure and formatting guidelines exactly:\n\nmarkdown\nCopy code\n📋 *Meeting Summary*\n\n*Topic:* [Inferred Topic]\n\n*Key Points:*\n- [Summarized Point 1]\n- [Summarized Point 2]\n- [Additional points as needed]\n\n*Conclusion / Next Steps:*\n- [Action items, insights, or recommended follow-ups]\nAdditional Notes:\n\nIf multiple topics are discussed, focus on the dominant or unifying theme.\nIf diagrams convey flow or prioritization, reflect this in the sequencing of bullet points.\nIf content is ambiguous, make a reasoned inference and mark it with an asterisk (*) to denote lower confidence.\nDo not add external context or assume details not supported by the image content.\nThis task involves both analytical thinking and visual interpretation. Your final summary should present a clean narrative of what was discussed, as if you were briefing someone who was not present at the meeting.",
+        "imageUrls": "={{ $json.image_url }}",
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        608,
+        352
+      ],
+      "id": "ed96f3f6-4a34-4ded-91f6-70d18d19273f",
+      "name": "Analyze image",
+      "credentials": {
+        "openAiApi": {
+          "id": "QgyiP8lXWlQo9hxc",
+          "name": "n8n free OpenAI API credits"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "boolean": [
+            {
+              "value1": "={{ $json.message.photo && $json.message.photo.length > 0 }}",
+              "value2": true
+            }
+          ]
+        }
+      },
+      "name": "Is Photo?1",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 1,
+      "position": [
+        -64,
+        480
+      ],
+      "id": "b65f70a9-1300-4964-b47a-5fd03f809cae"
+    },
+    {
+      "parameters": {
+        "resource": "file",
+        "fileId": "={{$json[\"message\"][\"photo\"][3][\"file_id\"]}}"
+      },
+      "id": "cbf8dffc-6afb-43c9-97b9-1396e72074bc",
+      "name": "Telegram Get File",
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1,
+      "position": [
+        160,
+        432
+      ],
+      "action": "getFile",
+      "webhookId": "3157b8bf-5d51-4d8f-bdae-1bf2fef83d1e",
+      "credentials": {
+        "telegramApi": {
+          "id": "HHxFUfWcLVb2w490",
+          "name": "Telegram account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "values": {
+          "string": [
+            {
+              "name": "image_url",
+              "value": "=https://api.telegram.org/file/bot7454692552:AAHaiawQDd7QuFMPZC4VnwNDGZ5s9O4QMt4/{{$json.result.file_path}}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "8db815bf-254f-440d-bfec-3c8795cebf19",
+      "name": "Construct Image URL",
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 1,
+      "position": [
+        368,
+        624
+      ]
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "9836f785-3fdd-40a5-9aaf-0e2a2590b32a",
+              "name": "cleantext",
+              "value": "={{$json[\"content\"].replace(/```markdown\\n|```/g, '')}}",
+              "type": "string"
+            }
+          ]
+        },
+        "includeOtherFields": "={{ true }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.4,
+      "position": [
+        832,
+        592
+      ],
+      "id": "3f97c3d8-1be8-42e9-af4b-190c405bcf0c",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.telegram.org/bot7454692552:AAHaiawQDd7QuFMPZC4VnwNDGZ5s9O4QMt4/sendMessage",
+        "sendBody": true,
+        "bodyParameters": {
+          "parameters": [
+            {
+              "name": "chat_id",
+              "value": "={{ $('Telegram Trigger').item.json.message.chat.id }}"
+            },
+            {
+              "name": "text",
+              "value": "={{ $json.cleantext }}"
+            },
+            {
+              "name": "parse_mode",
+              "value": "=Markdown"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1040,
+        592
+      ],
+      "id": "1ebb67af-687e-463c-b80f-480e2f6466bd",
+      "name": "HTTP Request"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Telegram Trigger": {
+      "main": [
+        [
+          {
+            "node": "Is Photo?1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Photo?1": {
+      "main": [
+        [
+          {
+            "node": "Telegram Get File",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Telegram Get File": {
+      "main": [
+        [
+          {
+            "node": "Construct Image URL",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Construct Image URL": {
+      "main": [
+        [
+          {
+            "node": "Analyze image",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Analyze image": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "468702bd-1d34-4ff2-8287-a1c28f2c0f29",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "8e08882c813fd77e3f777eaf8a79483dc6e2779bfd018424602e766c2d8da435"
+  },
+  "id": "NgOQBOJFJI7KbU4c",
+  "tags": []
+}
